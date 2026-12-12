@@ -12,13 +12,16 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+LLM_PROVIDERS = ("openai", "anthropic", "openrouter")
+STT_PROVIDERS = ("openai", "deepgram", "openrouter")
+TTS_PROVIDERS = ("openai", "cartesia", "openrouter")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_DEFAULT_VOICE = "EXAVITQu4vr4xnSDxMaL"
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
     "openai": "OPENAI_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
@@ -26,10 +29,13 @@ API_KEY_ENV = {
 
 DEFAULT_MODELS = {
     ("llm", "openai"): "gpt-4.1-mini",
+    ("llm", "openrouter"): "openai/gpt-4.1-mini",
     ("llm", "anthropic"): "",  # để Pipecat chọn mặc định
     ("stt", "openai"): "gpt-4o-transcribe",
+    ("stt", "openrouter"): "openai/whisper-large-v3-turbo",
     ("stt", "deepgram"): "nova-3",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
+    ("tts", "openrouter"): "elevenlabs/eleven-flash-v2.5",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
 }
 
@@ -82,6 +88,11 @@ class AgentConfig:
     def required_providers(self) -> set[str]:
         return {self.llm_provider, self.stt_provider, self.tts_provider}
 
+    def llm_endpoint(self) -> str:
+        if self.llm_provider == "openrouter":
+            return OPENROUTER_BASE_URL
+        return self.llm_base_url
+
     def api_key(self, provider: str) -> str:
         return self.api_keys.get(provider, "")
 
@@ -120,7 +131,7 @@ class AgentConfig:
             "agent": f"{self.agent_name} ({self.language})",
             "knowledge": str(self.knowledge_path),
             "llm": f"{self.llm_provider}:{self.model_for('llm') or 'default'}"
-            + (f" @ {self.llm_base_url}" if self.llm_base_url else ""),
+            + (f" @ {self.llm_endpoint()}" if self.llm_endpoint() else ""),
             "llm params": f"temperature={self.llm_temperature}, max_tokens={self.llm_max_tokens}",
             "stt": f"{self.stt_provider}:{self.model_for('stt') or 'default'}",
             "tts": f"{self.tts_provider}:{self.model_for('tts') or 'default'} "
@@ -150,6 +161,8 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
     knowledge = Path(get("KNOWLEDGE_PATH", "knowledge/faq.md"))
     if not knowledge.is_absolute():
         knowledge = PROJECT_ROOT / knowledge
+    tts_provider = get("TTS_PROVIDER", "openai").lower() or "openai"
+    default_voice = OPENROUTER_DEFAULT_VOICE if tts_provider == "openrouter" else "marin"
 
     cfg = AgentConfig(
         agent_name=get("AGENT_NAME", "Trợ lý Day 26"),
@@ -166,9 +179,9 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
-        tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
+        tts_provider=tts_provider,
         tts_model=get("TTS_MODEL"),
-        tts_voice=get("TTS_VOICE", "marin"),
+        tts_voice=get("TTS_VOICE", default_voice),
         tts_speed=_parse(errors, "TTS_SPEED", get("TTS_SPEED", "1.0"), float),
         tts_instructions=get("TTS_INSTRUCTIONS"),
         vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.2"), float),

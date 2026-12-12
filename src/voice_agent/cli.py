@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-from .config import PROJECT_ROOT, ConfigError, load_config
+from .config import OPENROUTER_BASE_URL, PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
 from .tools import search_knowledge
@@ -71,6 +71,7 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             "https://api.anthropic.com/v1/models",
             {"x-api-key": key, "anthropic-version": "2023-06-01"},
         ),
+        "openrouter": (f"{OPENROUTER_BASE_URL}/key", {"Authorization": f"Bearer {key}"}),
         "deepgram": ("https://api.deepgram.com/v1/projects", {"Authorization": f"Token {key}"}),
         "cartesia": (
             "https://api.cartesia.ai/voices",

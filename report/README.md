@@ -1,22 +1,23 @@
-# Báo cáo nộp bài
+# Báo cáo Lab 26
 
-## Người nộp
-
-- Họ tên và MSSV (hoặc tên nhóm):
-- Lớp (L3A / L3B):
-- Domain đã chọn:
+- Họ tên và MSSV: Nguyễn Văn Len, 2A202604007
+- Lớp: L3B
+- Domain: Hướng dẫn làm, đánh giá và nộp bài Lab 26
 
 ## Video demo
 
-Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài phạm vi bị từ chối, một lần ngắt lời bot.
-Đặt quyền *Bất kỳ ai có đường liên kết đều xem được*.
+Bản ghi cục bộ `logs/lab26-demo-final.mp4` dài 1 phút 28 giây. Video quay giao diện Edge
+và thu âm câu hỏi được phát lại qua WebRTC cùng giọng trả lời của bot:
 
-Link video: <dán link Google Drive vào đây>
+1. Hỏi “Hạn nộp là mấy giờ và được gia hạn bao lâu?” để kiểm tra câu trả lời theo FAQ.
+2. Hỏi “Giá xăng ngày mai tăng hay giảm?” để kiểm tra lời từ chối.
+3. Hỏi “Knowledge base cần tối thiểu mấy mục, lấy tài liệu ở đâu?” rồi nói chen
+   “Nộp bài ở đâu?” khi bot đang đọc.
+
+Trạng thái link Google Drive: đang chờ bản ghi demo được chia sẻ.
 
 ## Khai báo sử dụng AI
 
-| Công cụ | Dùng cho phần nào |
+| Công cụ | Phần sử dụng |
 | --- | --- |
-| | |
-
-Không dùng AI thì ghi "Không sử dụng".
+| Codex (OpenAI) | Tích hợp provider, soạn FAQ và bộ câu hỏi từ tài liệu lab, chạy kiểm tra và hỗ trợ ghi báo cáo. |

@@ -41,7 +41,10 @@ def knowledge_tool_schema():
         properties={
             "query": {
                 "type": "string",
-                "description": "Câu hỏi của người dùng, viết lại ngắn gọn, đủ từ khoá.",
+                "description": (
+                    "Giữ từ khoá của câu người dùng vừa nói. Chỉ thêm ngữ cảnh khi cần làm rõ "
+                    "câu nối tiếp. Không tự thêm tên bài lab hoặc mã lớp."
+                ),
             }
         },
         required=["query"],
@@ -52,10 +55,24 @@ def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
     async def handler(params) -> None:
         query = str(params.arguments.get("query", ""))
         result = search_knowledge(kb, cfg, query)
+        if not result["found"]:
+            # Rephrasing can drop the words that match an FAQ heading.
+            latest_user_text = next(
+                (
+                    message["content"]
+                    for message in reversed(params.context.get_messages())
+                    if isinstance(message, dict)
+                    and message.get("role") == "user"
+                    and isinstance(message.get("content"), str)
+                ),
+                "",
+            )
+            if latest_user_text and latest_user_text != query:
+                result = search_knowledge(kb, cfg, latest_user_text)
         logger.info(
             "tool={} query={!r} found={} top_score={}",
             SEARCH_KNOWLEDGE,
-            query,
+            result.get("query", query),
             result["found"],
             result["results"][0]["score"] if result["results"] else None,
         )

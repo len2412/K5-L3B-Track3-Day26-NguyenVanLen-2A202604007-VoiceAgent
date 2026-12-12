@@ -12,6 +12,13 @@ Track 3A / 3B · Voice model & agent
 Tài liệu: [Checkpoints](CHECKPOINTS.md) · [Hướng dẫn nộp](SUBMISSION.md) ·
 [Tiêu chí chấm](RUBRIC.md) · [Quy định](RULES.md) · [Thông tin nhóm](TEAM.md)
 
+## Bài làm
+
+**Trợ lý Lab 26** hướng dẫn học viên Track 3A và 3B làm, đánh giá và nộp bài. FAQ dùng
+các tài liệu chính thức trong repo đề bài. Người dùng có thể hỏi về hạn nộp, cấu hình cần thử,
+video demo và quy định nộp bài. Cấu hình mặc định dùng một key OpenRouter cho cả nhận dạng,
+trả lời và đọc tiếng Việt.
+
 ## Mục tiêu
 
 Xây dựng một **voice agent hỏi đáp bằng tiếng Việt** chạy thời gian thực trên trình duyệt:
@@ -75,7 +82,8 @@ sequenceDiagram
 
 ## 1. Cài đặt (≈ 5 phút)
 
-Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenAI API key**.
+Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro và một **OpenRouter API key**
+có quyền dùng ba model trong `.env.example`.
 
 macOS / Linux (bash):
 
@@ -101,13 +109,14 @@ Copy-Item .env.example .env
 
 Nếu PowerShell chặn `Activate.ps1`, chạy `Set-ExecutionPolicy -Scope Process RemoteSigned` rồi kích hoạt lại.
 
-Mở `.env`, thay `OPENAI_API_KEY=sk-replace_me` bằng key thật. Các giá trị khác giữ mặc định.
+Mở `.env` và điền key vào `OPENROUTER_API_KEY`. `LLM_PROVIDER`, `STT_PROVIDER` và
+`TTS_PROVIDER` đều dùng `openrouter` trong cấu hình mẫu.
 
 Kiểm tra:
 
 ```bash
 pytest -q                     # offline
-voice-agent check --online    # validate .env + gọi thử API xác nhận key (không tốn token)
+voice-agent check --online    # kiểm tra .env và xác nhận key qua API
 ```
 
 ## 2. Chạy (≈ 1 phút)
@@ -117,7 +126,7 @@ voice-agent run
 ```
 
 Mở <http://localhost:7860/client>, bấm **Connect**, cho phép micro và nói thử:
-*"Voice agent là gì?"*, *"Làm sao để giảm độ trễ?"*, *"Giá vàng hôm nay bao nhiêu?"*.
+*"Hạn nộp là mấy giờ?"*, *"Video demo cần những gì?"*, *"Giá xăng ngày mai tăng hay giảm?"*.
 
 Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Log terminal in
 `TTFB` của STT/LLM/TTS — dùng để điền bảng latency.
@@ -125,7 +134,7 @@ Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Lo
 Lệnh offline hữu ích (không cần mic, không gọi API):
 
 ```bash
-voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
+voice-agent ask "hạn nộp mấy giờ"  # xem tool search_knowledge trả gì
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
 ```
 
@@ -135,9 +144,9 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | --- | --- | --- |
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
 | Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
-| LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
-| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
-| TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
+| LLM | `LLM_PROVIDER` (`openrouter`/`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` áp dụng cho `LLM_PROVIDER=openai` |
+| STT | `STT_PROVIDER` (`openrouter`/`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
+| TTS | `TTS_PROVIDER` (`openrouter`/`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
 | Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
 
 Cách chỉnh từng tham số và trade-off: [`docs/02-tuning.md`](docs/02-tuning.md).
@@ -241,7 +250,7 @@ và các lỗi bị trừ điểm: [`RUBRIC.md`](RUBRIC.md).
 
 | Triệu chứng | Cách xử lý |
 | --- | --- |
-| `voice-agent check --online` báo thiếu key / bị từ chối | Sửa `.env`, không để `sk-replace_me`; kiểm tra key còn credit |
+| `voice-agent check --online` báo thiếu key / bị từ chối | Kiểm tra `OPENROUTER_API_KEY` trong `.env`, quyền của key và hạn mức |
 | Trang mở được nhưng không nghe thấy gì | Cho phép micro; dùng `localhost` (không dùng IP) vì WebRTC cần secure context |
 | Bot cắt lời khi bạn ngập ngừng | Tăng `VAD_STOP_SECS` dần từ mặc định 0.2 (thử 0.6–1.0) |
 | Bot tự ngắt vì nghe tiếng loa của chính nó | Dùng tai nghe, hoặc `ALLOW_INTERRUPTIONS=false` |

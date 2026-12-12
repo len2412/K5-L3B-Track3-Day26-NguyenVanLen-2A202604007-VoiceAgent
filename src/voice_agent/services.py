@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .config import AgentConfig
+from .config import OPENROUTER_BASE_URL, AgentConfig
 
 
 def _language(code: str):
@@ -24,11 +24,12 @@ def _drop_empty(**kwargs: Any) -> dict[str, Any]:
 
 def build_stt(cfg: AgentConfig):
     model = cfg.model_for("stt")
-    if cfg.stt_provider == "openai":
+    if cfg.stt_provider in ("openai", "openrouter"):
         from pipecat.services.openai.stt import OpenAISTTService
 
         return OpenAISTTService(
-            api_key=cfg.api_key("openai"),
+            api_key=cfg.api_key(cfg.stt_provider),
+            base_url=OPENROUTER_BASE_URL if cfg.stt_provider == "openrouter" else None,
             settings=OpenAISTTService.Settings(
                 **_drop_empty(model=model, language=_language(cfg.language))
             ),
@@ -52,11 +53,21 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
         temperature=cfg.llm_temperature,
         max_tokens=cfg.llm_max_tokens,
     )
+    if cfg.llm_provider == "openrouter":
+        from .openrouter_llm import LabOpenRouterLLMService
+
+        return LabOpenRouterLLMService(
+            api_key=cfg.api_key("openrouter"),
+            base_url=cfg.llm_endpoint(),
+            settings=LabOpenRouterLLMService.Settings(
+                **common, provider={"require_parameters": True}
+            ),
+        )
     if cfg.llm_provider == "openai":
         from pipecat.services.openai.llm import OpenAILLMService
 
         return OpenAILLMService(
-            **_drop_empty(api_key=cfg.api_key("openai"), base_url=cfg.llm_base_url),
+            **_drop_empty(api_key=cfg.api_key("openai"), base_url=cfg.llm_endpoint()),
             settings=OpenAILLMService.Settings(**common),
         )
     if cfg.llm_provider == "anthropic":
@@ -71,6 +82,16 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
 
 def build_tts(cfg: AgentConfig):
     model = cfg.model_for("tts")
+    if cfg.tts_provider == "openrouter":
+        from .openrouter_tts import OpenRouterTTSService
+
+        return OpenRouterTTSService(
+            api_key=cfg.api_key("openrouter"),
+            model=model,
+            voice=cfg.tts_voice,
+            speed=cfg.tts_speed,
+            language=cfg.language,
+        )
     if cfg.tts_provider == "openai":
         from pipecat.services.openai.tts import OpenAIRealtimeTTSService
 
