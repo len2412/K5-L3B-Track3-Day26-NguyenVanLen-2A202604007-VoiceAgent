@@ -14,7 +14,7 @@ và thu âm câu hỏi được phát lại qua WebRTC cùng giọng trả lời
 3. Hỏi “Knowledge base cần tối thiểu mấy mục, lấy tài liệu ở đâu?” rồi nói chen
    “Nộp bài ở đâu?” khi bot đang đọc.
 
-Trạng thái link Google Drive: đang chờ bản ghi demo được chia sẻ.
+Link video demo (Google Drive): <https://drive.google.com/file/d/1FQr0ZwtW8seL-6vGn3LWE-mQdJJ803Ke/view?usp=sharing>
 
 ## Khai báo sử dụng AI
 
